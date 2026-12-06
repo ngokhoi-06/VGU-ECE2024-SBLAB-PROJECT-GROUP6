@@ -26,7 +26,7 @@ An IoT-based clothes drying rack that automatically retracts when rain is detect
 ## Project Information
 Smart Building Lab – Group 6
 
-Huynh Trong Khoi - 102240122
-Hoang Ngoc Huy - 102240458
-Ngo Minh Khoi - 102240009
-Nguyen Dao Nhat Phat - 102240212
+- Huynh Trong Khoi - 102240122
+- Hoang Ngoc Huy - 102240458
+- Ngo Minh Khoi - 102240009
+- Nguyen Dao Nhat Phat - 102240212
