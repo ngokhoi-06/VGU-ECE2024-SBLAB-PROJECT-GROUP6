@@ -1,0 +1,581 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+:root {
+  --bg: #111827;
+  --panel: #1f2937;
+  --text: #f9fafb;
+  --muted: #9ca3af;
+  --green: #22c55e;
+  --red: #ef4444;
+  --blue: #38bdf8;
+  --orange: #f59e0b;
+  --border: #374151;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  padding: 14px;
+  background: var(--bg);
+  color: var(--text);
+  font-family: Arial, sans-serif;
+}
+
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.header h2 {
+  font-size: 19px;
+  margin: 0;
+}
+
+.subtitle {
+  color: var(--muted);
+  font-size: 11px;
+  margin-top: 5px;
+}
+
+.connection {
+  font-size: 11px;
+  color: var(--orange);
+  white-space: nowrap;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.card, .chart-card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 14px;
+  min-width: 0;
+}
+
+.card-title {
+  font-size: 11px;
+  color: var(--muted);
+  letter-spacing: 0.7px;
+  text-transform: uppercase;
+  margin-bottom: 12px;
+}
+
+.value {
+  font-size: 27px;
+  font-weight: bold;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.unit {
+  font-size: 12px;
+  color: var(--muted);
+  margin-left: 4px;
+}
+
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 14px;
+  font-weight: bold;
+}
+
+.dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--muted);
+  flex-shrink: 0;
+}
+
+.green { color: var(--green); }
+.red { color: var(--red); }
+.blue { color: var(--blue); }
+.orange { color: var(--orange); }
+
+.green .dot { background: var(--green); }
+.red .dot { background: var(--red); }
+.blue .dot { background: var(--blue); }
+.orange .dot { background: var(--orange); }
+
+.wide { grid-column: 1 / -1; }
+
+.charts {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.chart-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+
+.chart-title {
+  font-size: 13px;
+  font-weight: bold;
+}
+
+.chart-unit {
+  color: var(--muted);
+  font-size: 11px;
+  margin-top: 4px;
+}
+
+select {
+  background: #111827;
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 6px 8px;
+  font-size: 11px;
+}
+
+.chart-wrap {
+  width: 100%;
+  height: 190px;
+  position: relative;
+}
+
+.chart-wrap svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.chart-grid {
+  stroke: #374151;
+  stroke-width: 1;
+  stroke-dasharray: 3 4;
+}
+
+.chart-line {
+  fill: none;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.rain-line { stroke: var(--blue); }
+.lux-line { stroke: var(--orange); }
+
+.chart-label {
+  fill: var(--muted);
+  font-size: 10px;
+}
+
+.chart-empty {
+  color: var(--muted);
+  font-size: 12px;
+  text-align: center;
+  padding-top: 65px;
+}
+
+.chart-note {
+  color: var(--muted);
+  font-size: 10px;
+  margin-top: 8px;
+}
+
+.footer {
+  color: var(--muted);
+  font-size: 10px;
+  text-align: right;
+  margin-top: 12px;
+}
+
+@media (max-width: 360px) {
+  body { padding: 9px; }
+  .value { font-size: 22px; }
+  .card, .chart-card { padding: 11px; }
+}
+</style>
+</head>
+
+<body>
+
+<div class="header">
+  <div>
+    <h2>Drying Rack Monitor</h2>
+    <div class="subtitle">Automatic Clothes Drying Rack</div>
+  </div>
+  <div class="connection" id="connection">Connecting...</div>
+</div>
+
+<div class="grid">
+
+  <div class="card">
+    <div class="card-title">Rain Detection</div>
+    <div class="status" id="rainStatus">
+      <span class="dot"></span>
+      <span>Waiting...</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Light Intensity</div>
+    <div>
+      <span class="value" id="luxValue">--</span>
+      <span class="unit">lux</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Rack Position</div>
+    <div class="status" id="rackStatus">
+      <span class="dot"></span>
+      <span>Unknown</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Motor Status</div>
+    <div class="status" id="motorStatus">
+      <span class="dot"></span>
+      <span>Stopped</span>
+    </div>
+  </div>
+
+  <div class="card wide">
+    <div class="card-title">Rain Sensor Reading</div>
+    <span class="value" id="rainADC">--</span>
+    <span class="unit">ADC</span>
+    <div class="subtitle">Raw analog sensor value</div>
+  </div>
+
+</div>
+
+<div class="charts">
+
+  <div class="chart-card">
+    <div class="chart-header">
+      <div>
+        <div class="chart-title">Rain Sensor ADC History</div>
+        <div class="chart-unit">Analog reading (ADC)</div>
+      </div>
+      <select id="rainPeriod">
+        <option value="ONE_HOUR">Last 1 hour</option>
+        <option value="SIX_HOURS">Last 6 hours</option>
+        <option value="DAY" selected>Last 24 hours</option>
+        <option value="WEEK">Last 7 days</option>
+      </select>
+    </div>
+    <div class="chart-wrap" id="rainChart">
+      <div class="chart-empty">Waiting for historical data...</div>
+    </div>
+    <div class="chart-note">
+      Lower ADC readings generally indicate a wetter sensor.
+    </div>
+  </div>
+
+  <div class="chart-card">
+    <div class="chart-header">
+      <div>
+        <div class="chart-title">Light Intensity History</div>
+        <div class="chart-unit">Illuminance (lux)</div>
+      </div>
+      <select id="luxPeriod">
+        <option value="ONE_HOUR">Last 1 hour</option>
+        <option value="SIX_HOURS">Last 6 hours</option>
+        <option value="DAY" selected>Last 24 hours</option>
+        <option value="WEEK">Last 7 days</option>
+      </select>
+    </div>
+    <div class="chart-wrap" id="luxChart">
+      <div class="chart-empty">Waiting for historical data...</div>
+    </div>
+    <div class="chart-note">
+      Light intensity measured by the BH1750 sensor.
+    </div>
+  </div>
+
+</div>
+
+<div class="footer" id="lastUpdate">
+  Waiting for device data
+</div>
+
+<script>
+(function () {
+
+  const bridge = typeof BlynkBridge !== "undefined"
+    ? new BlynkBridge()
+    : null;
+
+  const names = {
+    0: "rainADC",
+    1: "rain",
+    2: "lux",
+    3: "rack",
+    4: "motor"
+  };
+
+  const historyPeriods = {
+    rain: "DAY",
+    lux: "DAY"
+  };
+
+  function setStatus(id, text, color) {
+    const element = document.getElementById(id);
+    element.className = "status " + color;
+
+    element.innerHTML =
+      '<span class="dot"></span><span></span>';
+
+    element.querySelector("span:last-child").textContent = text;
+  }
+
+  function renderValue(index, rawValue) {
+    const name = names[index];
+    if (!name) return;
+
+    const number = Number(rawValue);
+    if (!Number.isFinite(number)) return;
+
+    if (name === "rainADC") {
+      document.getElementById("rainADC").textContent =
+        Math.round(number);
+    }
+
+    if (name === "rain") {
+      setStatus(
+        "rainStatus",
+        number === 1 ? "RAIN DETECTED" : "DRY",
+        number === 1 ? "red" : "green"
+      );
+    }
+
+    if (name === "lux") {
+      document.getElementById("luxValue").textContent =
+        number.toFixed(1);
+    }
+
+    if (name === "rack") {
+      const states = {
+        0: ["Unknown", "orange"],
+        1: ["Extended", "green"],
+        2: ["Retracted", "blue"]
+      };
+
+      const state = states[number] || ["Unknown", "orange"];
+      setStatus("rackStatus", state[0], state[1]);
+    }
+
+    if (name === "motor") {
+      const states = {
+        0: ["Stopped", "green"],
+        1: ["Extending", "blue"],
+        2: ["Retracting", "orange"]
+      };
+
+      const state = states[number] || ["Unknown", "orange"];
+      setStatus("motorStatus", state[0], state[1]);
+    }
+
+    document.getElementById("lastUpdate").textContent =
+      "Last update: " + new Date().toLocaleTimeString();
+  }
+
+  function renderChart(containerId, values, lineClass, unit) {
+    const container = document.getElementById(containerId);
+
+    if (!values || values.length === 0) {
+      container.innerHTML =
+        '<div class="chart-empty">No historical data available</div>';
+      return;
+    }
+
+    const valid = values.filter(p =>
+      Number.isFinite(p.x) && Number.isFinite(p.y)
+    );
+
+    if (valid.length === 0) {
+      container.innerHTML =
+        '<div class="chart-empty">No valid data points</div>';
+      return;
+    }
+
+    const width = 600;
+    const height = 190;
+    const left = 48;
+    const right = 12;
+    const top = 12;
+    const bottom = 28;
+
+    const minX = Math.min(...valid.map(p => p.x));
+    const maxX = Math.max(...valid.map(p => p.x));
+    let minY = Math.min(...valid.map(p => p.y));
+    let maxY = Math.max(...valid.map(p => p.y));
+
+    if (minY === maxY) {
+      minY -= 1;
+      maxY += 1;
+    }
+
+    const pad = (maxY - minY) * 0.12;
+    minY -= pad;
+    maxY += pad;
+
+    const plotW = width - left - right;
+    const plotH = height - top - bottom;
+
+    const xPos = x =>
+      left + ((x - minX) / (maxX - minX || 1)) * plotW;
+
+    const yPos = y =>
+      top + ((maxY - y) / (maxY - minY)) * plotH;
+
+    const points = valid.map(p =>
+      `${xPos(p.x)},${yPos(p.y)}`
+    ).join(" ");
+
+    let grid = "";
+    for (let i = 0; i <= 4; i++) {
+      const y = top + (plotH * i / 4);
+      const value = maxY - ((maxY - minY) * i / 4);
+
+      grid += `
+        <line x1="${left}" y1="${y}"
+          x2="${width-right}" y2="${y}"
+          class="chart-grid"/>
+        <text x="${left-7}" y="${y+3}"
+          text-anchor="end" class="chart-label">
+          ${Math.round(value)}
+        </text>`;
+    }
+
+    const startLabel = new Date(minX).toLocaleTimeString(
+      [], {hour: "2-digit", minute: "2-digit"}
+    );
+
+    const endLabel = new Date(maxX).toLocaleTimeString(
+      [], {hour: "2-digit", minute: "2-digit"}
+    );
+
+    container.innerHTML = `
+      <svg viewBox="0 0 ${width} ${height}"
+           preserveAspectRatio="none">
+        ${grid}
+        <polyline points="${points}"
+          class="chart-line ${lineClass}"/>
+        <text x="${left}" y="${height-5}"
+          class="chart-label">${startLabel}</text>
+        <text x="${width-right}" y="${height-5}"
+          text-anchor="end" class="chart-label">${endLabel}</text>
+      </svg>`;
+  }
+
+  async function loadHistory(type) {
+    if (!bridge || !bridge.isBridgeAvailable()) return;
+
+    const period = historyPeriods[type];
+    const containerId = type === "rain" ? "rainChart" : "luxChart";
+    const streamIndex = type === "rain" ? 0 : 2;
+    const lineClass = type === "rain" ? "rain-line" : "lux-line";
+
+    document.getElementById(containerId).innerHTML =
+      '<div class="chart-empty">Loading history...</div>';
+
+    try {
+      const result = await bridge.getHistoricalData({
+        period: period,
+        dataStreams: [
+          { index: streamIndex, sourceType: "AVG" }
+        ]
+      });
+
+      const stream = result.streams.find(
+        item => item.index === streamIndex
+      );
+
+      renderChart(
+        containerId,
+        stream ? stream.values : [],
+        lineClass,
+        type === "rain" ? "ADC" : "lux"
+      );
+
+    } catch (error) {
+      console.error("History error:", error);
+      document.getElementById(containerId).innerHTML =
+        '<div class="chart-empty">History unavailable. Check Datastream history settings.</div>';
+    }
+  }
+
+  async function init() {
+    if (!bridge || !bridge.isBridgeAvailable()) {
+      document.getElementById("connection").textContent =
+        "EDITOR PREVIEW";
+      return;
+    }
+
+    document.getElementById("connection").textContent =
+      "BLYNK CONNECTED";
+
+    bridge.setCallbacks({
+      onValueUpdated: ({ index, value }) => {
+        renderValue(index, value);
+      },
+
+      onError: message => {
+        console.error("Blynk error:", message);
+      }
+    });
+
+    try {
+      const initialValues = await bridge.getValues();
+
+      initialValues.forEach(item => {
+        renderValue(item.index, item.value);
+      });
+
+    } catch (error) {
+      console.error("Initial data error:", error);
+    }
+
+    loadHistory("rain");
+    loadHistory("lux");
+  }
+
+  document.getElementById("rainPeriod").addEventListener(
+    "change", event => {
+      historyPeriods.rain = event.target.value;
+      loadHistory("rain");
+    }
+  );
+
+  document.getElementById("luxPeriod").addEventListener(
+    "change", event => {
+      historyPeriods.lux = event.target.value;
+      loadHistory("lux");
+    }
+  );
+
+  init();
+
+})();
+</script>
+
+</body>
+</html>
