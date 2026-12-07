@@ -1,4 +1,4 @@
 # Documentation
 
-This folder contains the circuit design, system architecture,
+This folder contains the circuit diagram, system architecture,
 control flowchart, and prototype images.
